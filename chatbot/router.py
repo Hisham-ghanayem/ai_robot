@@ -48,6 +48,7 @@ def route_query(user_input):
         "brother",
         "parents",
         "my gaming laptop",
+        "who am i"
 
     ]
 
