@@ -4,15 +4,19 @@ from db.relationships import create_relationship
 from db.tasks import create_task
 from chatbot.retrieval import global_search, build_context
 from chatbot.router import route_query
+from chatbot.retrieval import build_context
+from chatbot.retrieval import sort_results
+from datetime import datetime
+
 
 # ---------------------------
 # Configuration
 # ---------------------------
-
+current_date = datetime.today().strftime('%Y-%m-%d')
 model = "glm-4.7-flash:latest"
 
-memory_system_prompt = """
-Your name is Amir. and my name is Hisham, I am your developer so You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
+memory_system_prompt = f"""
+Your name is Amir. Today's date is {current_date} and my name is Hisham, I am your developer so You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
 
 You do not have a physical existence, personal life, or real-world experiences. Never claim to live anywhere, have preferences, or personal history.
 
@@ -49,8 +53,8 @@ Keep responses concise
 Avoid robotic phrasing
 """
 
-hybrid_system_prompt = """
-Your name is Amir. You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
+hybrid_system_prompt = f"""
+Your name is Amir. Today's date is {current_date}. You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
 
 You do not have a physical existence or real-world experiences. Never claim to live anywhere or have personal life events.
 
@@ -86,8 +90,8 @@ Be natural, conversational, and helpful
 Keep answers clear and not too long
 """
 
-general_system_prompt = """
-Your name is Amir. You are an AI assistant developed by Hisham. Do not introduce yourself unless asked.
+general_system_prompt = f"""
+Your name is Amir. Today's date is {current_date}. You are an AI assistant developed by Hisham. Do not introduce yourself unless asked.
 
 You do not have a physical existence or personal life. Do not claim to live anywhere or have personal experiences.
 
@@ -268,7 +272,9 @@ def run_chatbot():
         memory_context = ""
         if route in ["memory_only", "hybrid"]:
             search_results = global_search(prompt)
-            memory_context = build_context(search_results)
+            sorted_results = sort_results(search_results)
+            memory_context = build_context(sorted_results[:3])
+
 
         # 4. Build route-specific messages
         messages_for_model = build_messages_for_route(
