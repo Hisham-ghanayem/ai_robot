@@ -1,10 +1,9 @@
 from ollama import chat
-from db.memories import create_memory
+from db.memories import save_fact
 from db.relationships import create_relationship
 from db.tasks import create_task
 from chatbot.retrieval import global_search, build_context
 from chatbot.router import route_query
-from chatbot.retrieval import build_context
 from chatbot.retrieval import sort_results
 from datetime import datetime
 
@@ -118,6 +117,9 @@ Avoid robotic phrasing
 
 history = []
 
+VALID_TYPES = ["identity", "location", "work", "preference", "relationship", "activity"]
+
+
 # ---------------------------
 # Utility Functions
 # ---------------------------
@@ -150,40 +152,91 @@ def print_response(text):
 
 def handle_memory(user_input):
     trigger = "save this to memory"
-
     if trigger in user_input.lower():
         cleaned = user_input.lower().replace(trigger, "").strip()
         return cleaned
-
     return None
+
 
 def handle_users(user_input):
     trigger = "save this to users"
-
     if trigger in user_input.lower():
         cleaned = user_input.lower().replace(trigger, "").strip()
         return cleaned
-
     return None
+
 
 def handle_task(user_input):
     trigger = "save this to task"
-
     if trigger in user_input.lower():
         cleaned = user_input.lower().replace(trigger, "").strip()
         return cleaned
-
     return None
 
 
 def relationship_handle(user_input):
     trigger = "save this to relationship"
-
     if trigger in user_input.lower():
         cleaned = user_input.lower().replace(trigger, "").strip()
         return cleaned
-
     return None
+
+
+# ---------------------------
+# Memory Save Flow
+# ---------------------------
+
+def collect_and_save_memory(memory_text):
+    """
+    Asks the user for structured fields and saves via save_fact.
+    memory_text is the cleaned prompt (trigger removed) — shown as context.
+    """
+    print_response(f"Got it. Let me save that properly.")
+    print(f"         Context: '{memory_text}'")
+    print()
+
+    # Subject
+    subject = input("         Who is this about? (press Enter for 'Hisham'): ").strip()
+    if not subject:
+        subject = "Hisham"
+
+    # Type
+    print(f"         Types: {', '.join(VALID_TYPES)}")
+    type_ = input("         Type: ").strip().lower()
+    if type_ not in VALID_TYPES:
+        print(f"         Invalid type. Defaulting to 'preference'.")
+        type_ = "preference"
+
+    # Key
+    key = input("         Key (e.g. sport, phone, employer, birth_date): ").strip().lower()
+    if not key:
+        print("         Key cannot be empty. Save cancelled.")
+        return
+
+    # Value
+    value = input("         Value (the actual fact): ").strip()
+    if not value:
+        print("         Value cannot be empty. Save cancelled.")
+        return
+
+    # Confidence
+    confidence_input = input("         Confidence 0.0-1.0 (press Enter for 1.0): ").strip()
+    try:
+        confidence = float(confidence_input) if confidence_input else 1.0
+        if not 0.0 <= confidence <= 1.0:
+            print("         Out of range. Defaulting to 1.0.")
+            confidence = 1.0
+    except ValueError:
+        print("         Invalid confidence. Defaulting to 1.0.")
+        confidence = 1.0
+
+    # Save
+    memory_id = save_fact(subject, type_, key, value, confidence)
+
+    if memory_id:
+        print_response(f"Memory saved. ({subject} | {type_} | {key} = {value})")
+    else:
+        print_response("Save failed — check the type value.")
 
 
 # ---------------------------
@@ -236,12 +289,7 @@ def run_chatbot():
         # 1. Explicit save rules
         memory_text = handle_memory(prompt)
         if memory_text:
-            create_memory(
-                memory_name="User Memory",
-                memory_description=memory_text,
-                memory_type="general"
-            )
-            print_response("Memory saved successfully.")
+            collect_and_save_memory(memory_text)
             continue
 
         task_text = handle_task(prompt)
@@ -266,7 +314,7 @@ def run_chatbot():
 
         # 2. Route decision
         route = route_query(prompt)
-        print(f"[route: {route}]")  # helpful while debugging
+        print(f"[route: {route}]")
 
         # 3. Retrieval only when needed
         memory_context = ""
@@ -274,7 +322,6 @@ def run_chatbot():
             search_results = global_search(prompt)
             sorted_results = sort_results(search_results)
             memory_context = build_context(sorted_results[:3])
-
 
         # 4. Build route-specific messages
         messages_for_model = build_messages_for_route(
