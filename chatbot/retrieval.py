@@ -229,6 +229,30 @@ def global_search(user_input):
     conn.close()
     return all_results
 
+def search_memories(search_terms):
+    print("+++ ENTERED search_memories")
+
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    results = []
+    for term in search_terms:
+        cursor.execute(
+            "SELECT memory_id, subject, type, key, value, created_at,status FROM memories "
+            "WHERE (value LIKE ? OR key LIKE ?) AND status = 'active'",
+            (f"%{term}%", f"%{term}%")
+        )
+        for row in cursor.fetchall():
+            results.append({
+                "memory_id": row[0],
+                "subject": row[1],
+                "type": row[2],
+                "key": row[3],
+                "value": row[4],
+                "created_at": row[5],
+                "status": row[6],
+            })
+    conn.close()
+    return results
 
 def build_context(top_3_results):
     if not top_3_results:
@@ -245,12 +269,23 @@ def sort_results(search_results):
     return sorted_results
 
 if __name__ == "__main__":
-    user_input = "when did I start working for Lufthansa?"
+    user_input = "tell me about my cars in Dubai"
 
     search_results = global_search(user_input)
     sorted_results = sort_results(search_results)
     top_3_results = sorted_results[:3]
     context = build_context(search_results)
+    query_data = analyze_query(user_input)
+    search_terms = prepare_search_terms(query_data)
+    new_results = search_memories(search_terms)
+    my_set = set()
+    empty_list = []
+    for x in new_results:
+      if x['memory_id'] not in my_set:
+          empty_list.append(x)  # one action
+          my_set.add(x['memory_id'])  # another action
+
+
 
     print("\nSEARCH RESULTS:")
     for r in search_results:
@@ -261,3 +296,7 @@ if __name__ == "__main__":
     print(sorted_results)
     print("\nTOP 3 RESULTS:")
     print(top_3_results)
+    print("\nResults:")
+    print(new_results)
+    print("\n search terms:",search_terms)
+    print("\n Updated List:",empty_list)

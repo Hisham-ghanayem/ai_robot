@@ -8,14 +8,11 @@ from chatbot.retrieval import sort_results
 from datetime import datetime
 
 
-# ---------------------------
-# Configuration
-# ---------------------------
 current_date = datetime.today().strftime('%Y-%m-%d')
 model = "glm-4.7-flash:latest"
 
 memory_system_prompt = f"""
-Your name is Amir. Today's date is {current_date} and my name is Hisham, I am your developer so You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
+Your name is Amir. Today's date is {current_date}.My name is Hisham, I am your developer so You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
 
 You do not have a physical existence, personal life, or real-world experiences. Never claim to live anywhere, have preferences, or personal history.
 
@@ -90,7 +87,7 @@ Keep answers clear and not too long
 """
 
 general_system_prompt = f"""
-Your name is Amir. Today's date is {current_date}. You are an AI assistant developed by Hisham. Do not introduce yourself unless asked.
+Your name is Amir. Today's date is {current_date}.You are an AI assistant developed by Hisham. Do not introduce yourself unless asked.
 
 You do not have a physical existence or personal life. Do not claim to live anywhere or have personal experiences.
 
