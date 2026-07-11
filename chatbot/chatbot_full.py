@@ -2,7 +2,7 @@ from ollama import chat
 from db.memories import save_fact
 from db.relationships import create_relationship
 from db.tasks import create_task
-from chatbot.retrieval import global_search, build_context
+from chatbot.retrieval import global_search, build_context,memories_retrival
 from chatbot.router import route_query
 from chatbot.retrieval import sort_results
 from datetime import datetime
@@ -316,9 +316,8 @@ def run_chatbot():
         # 3. Retrieval only when needed
         memory_context = ""
         if route in ["memory_only", "hybrid"]:
-            search_results = global_search(prompt)
-            sorted_results = sort_results(search_results)
-            memory_context = build_context(sorted_results[:3])
+            search_results = memories_retrival(prompt)
+            memory_context = build_context(search_results)
 
         # 4. Build route-specific messages
         messages_for_model = build_messages_for_route(

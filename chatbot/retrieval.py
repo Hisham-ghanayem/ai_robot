@@ -144,12 +144,6 @@ def build_term_importance(query_data):
     return term_importance
 
 
-
-
-
-
-
-
 def compute_score(value, term_importance):
     value = value.lower()
     score = 0
@@ -254,6 +248,26 @@ def search_memories(search_terms):
     conn.close()
     return results
 
+def memories_retrival(user_input):
+  query_data = analyze_query(user_input)
+  search_terms = prepare_search_terms(query_data)
+  term_importance = build_term_importance(query_data)
+  check_memories = search_memories(search_terms)
+  my_set = set()
+  unique_results = []
+  for x in check_memories:
+    if x['memory_id'] not in my_set:
+      my_set.add(x['memory_id'])
+      unique_results.append(x)
+  for y in unique_results:
+
+      text = f"{y['key']}={y['value']}"
+      y["score"] = compute_score(text, term_importance)
+  final_unique_results = sort_results(unique_results)
+  return final_unique_results[:3]
+
+
+
 def build_context(top_3_results):
     if not top_3_results:
         return ""
@@ -269,7 +283,7 @@ def sort_results(search_results):
     return sorted_results
 
 if __name__ == "__main__":
-    user_input = "tell me about my cars in Dubai"
+    user_input = "How do I go to my boxing gym"
 
     search_results = global_search(user_input)
     sorted_results = sort_results(search_results)
@@ -278,12 +292,8 @@ if __name__ == "__main__":
     query_data = analyze_query(user_input)
     search_terms = prepare_search_terms(query_data)
     new_results = search_memories(search_terms)
-    my_set = set()
-    empty_list = []
-    for x in new_results:
-      if x['memory_id'] not in my_set:
-          empty_list.append(x)  # one action
-          my_set.add(x['memory_id'])  # another action
+    Unique_final_results =  memories_retrival(user_input)
+
 
 
 
@@ -299,4 +309,5 @@ if __name__ == "__main__":
     print("\nResults:")
     print(new_results)
     print("\n search terms:",search_terms)
-    print("\n Updated List:",empty_list)
+    ##print("\n Updated List:",empty_list)
+    print("\n final top 3", Unique_final_results)
