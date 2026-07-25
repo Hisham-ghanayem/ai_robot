@@ -261,7 +261,7 @@ def build_messages_for_route(prompt, route, memory_context=""):
             "content": memory_context
         })
 
-    messages.extend(history)
+    messages.extend(history[-6:])
 
     messages.append({
         "role": "user",
