@@ -3,6 +3,7 @@ import uuid
 from config import DB_PATH
 
 VALID_TYPES = ["identity", "location", "work", "preference", "relationship", "activity"]
+REPLACE_TYPES = {"identity", "location", "work", "preference"}
 
 
 # ------------------------------------
@@ -144,28 +145,25 @@ def delete_memory(memory_id):
 # SAVE FACT (smart write — the main doorway)
 # ------------------------------------
 def save_fact(subject, type, key, value, confidence=1.0):
-
-    # Validate type
     if type not in VALID_TYPES:
         print(f"[save_fact] Invalid type '{type}'. Must be one of: {VALID_TYPES}")
         return None
 
-    # Check if active fact already exists for this subject + key
-    existing = get_memory_by_subject_and_key(subject, key)
-
-    if existing:
-        # Mark old fact as inactive (preserve history)
-        set_memory_inactive(existing[0])
-        # Create new active fact
-        memory_id = create_memory(subject, type, key, value, confidence)
-        print(f"[save_fact] Updated: {subject} | {key} = {value}")
+    if type in REPLACE_TYPES:
+        existing = get_memory_by_subject_and_key(subject, key)
+        if existing:
+            set_memory_inactive(existing[0])
+            memory_id = create_memory(subject, type, key, value, confidence)
+            print(f"[save_fact] Updated: {subject} | {key} = {value}")
+        else:
+            memory_id = create_memory(subject, type, key, value, confidence)
+            print(f"[save_fact] Created: {subject} | {key} = {value}")
     else:
-        # No existing fact — create fresh
+        # append-type: never inactivate, history piles up
         memory_id = create_memory(subject, type, key, value, confidence)
-        print(f"[save_fact] Created: {subject} | {key} = {value}")
+        print(f"[save_fact] Appended: {subject} | {key} = {value}")
 
     return memory_id
-
 
 # ------------------------------------
 # Example Usage
@@ -173,25 +171,10 @@ def save_fact(subject, type, key, value, confidence=1.0):
 if __name__ == "__main__":
     create_table()
 
-    # Test 1: save a new fact
-    print("\n--- Test 1: Save new fact ---")
-    save_fact("Hisham", "preference", "phone", "iPhone", 1.0)
-    print(get_all_memories())
+    save_fact("Hisham", "activity", "flight", "flew to Berlin", 1.0)
+    save_fact("Hisham", "activity", "flight", "flew to Munich", 1.0)
+    print(get_all_memories())  # both Berlin and Munich should show
 
-    # Test 2: update same fact (simulates buying Samsung)
-    print("\n--- Test 2: Update existing fact ---")
-    save_fact("Hisham", "preference", "phone", "Samsung", 1.0)
-    print(get_all_memories())
-
-    # Test 3: check history (should show both iPhone and Samsung)
-    print("\n--- Test 3: Full history ---")
-    print(get_all_memories_with_history())
-
-    # Test 4: save a fact about someone else
-    print("\n--- Test 4: Fact about Khalid ---")
-    save_fact("Khalid", "work", "employer", "IMI Media Abu Dhabi", 1.0)
-    print(get_memories_by_subject("Khalid"))
-
-    # Test 5: invalid type
-    print("\n--- Test 5: Invalid type ---")
-    save_fact("Hisham", "hobby", "game", "Age of Empires 4", 1.0)
+    save_fact("Hisham", "location", "home", "Syria", 1.0)
+    save_fact("Hisham", "location", "home", "Zürich", 1.0)
+    print(get_all_memories())  # only Zürich active, Syria gone from active

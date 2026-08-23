@@ -132,7 +132,7 @@ def build_term_importance(query_data):
 
         if text:
             term_importance[text] = rank * 10
-    print('Rank is here:', rank, text)
+
 
     # Fallback keywords
     for keyword in query_data["keywords"]:
