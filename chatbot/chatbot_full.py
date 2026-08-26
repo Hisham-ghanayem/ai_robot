@@ -278,7 +278,9 @@ def build_messages_for_route(prompt, route, memory_context=""):
 # Main Chat Loop
 # ---------------------------
 def capture_facts_background(prompt):
-    for fact in extract_facts(prompt):
+    facts = extract_facts(prompt)
+    print(f"[capture] {len(facts)} facts extracted")
+    for fact in facts:
         save_fact(fact.subject, fact.type, fact.key, fact.value, fact.confidence)
 
 def run_chatbot():
@@ -319,9 +321,7 @@ def run_chatbot():
         route = route_query(prompt)
         print(f"[route: {route}]")
 
-        # 2. Route decision
-        route = route_query(prompt)
-        print(f"[route: {route}]")
+
 
         # 2b. Auto-capture — only on statements, not questions
         # 2b. Auto-capture in background

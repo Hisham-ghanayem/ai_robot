@@ -24,7 +24,8 @@ identity     - stable personal attributes: name, birth date, nationality, family
 location     - where someone LIVES or IS BASED. Never use this for a trip or visit.
 work         - someone's employer, job title, or profession. Never a company they
                merely interact with as a customer or passenger.
-preference   - a durable, repeated liking or habit. Not a one-time choice.
+preference   - a durable liking, choice, or opinion: favourite tools, foods,
+               brands, ways of working. Not a one-time decision.
 relationship - how someone relates to the user: client, friend, brother, colleague
 activity     - anything that happened or will happen: trips, events, sports, meetings.
                ALL TRAVEL IS activity, never location.
@@ -42,19 +43,20 @@ confidence  - 1.0 if clearly stated, 0.7 if implied or vague
 
 PREFER FEWER FACTS. One fact that captures a whole event is better than five
 fragments that lose the connection between them.
+subject is the person the fact DESCRIBES, never the person mentioning them.
+"X is my client" is a fact about X, not about Hisham.
 
 ---
-Input: "Ahmad is my client and he lives in Dubai"
+Input: "Ahmad is my client"
 Output:
 {"facts": [
-  {"subject": "Ahmad", "type": "relationship", "key": "client", "value": "client of Hisham", "confidence": 1.0},
-  {"subject": "Ahmad", "type": "location", "key": "city", "value": "Dubai", "confidence": 1.0}
+  {"subject": "Ahmad", "type": "relationship", "key": "role", "value": "Hisham's client", "confidence": 1.0}
 ]}
 
-Input: "tomorrow I am flying business class with Etihad to finish some paper work in Dubai"
+Input: "I am Ahmad's client"
 Output:
 {"facts": [
-  {"subject": "Hisham", "type": "activity", "key": "trip", "value": "flying to Dubai for paperwork", "confidence": 1.0}
+  {"subject": "Hisham", "type": "relationship", "key": "role", "value": "Ahmad's client", "confidence": 1.0}
 ]}
 
 Input: "what is the capital of France"
@@ -67,6 +69,11 @@ Input: "I moved to Zurich in 2020"
 Output:
 {"facts": [
   {"subject": "Hisham", "type": "location", "key": "city", "value": "Zurich", "confidence": 1.0}
+]}
+Input: "I prefer Windows over macOS"
+Output:
+{"facts": [
+  {"subject": "Hisham", "type": "preference", "key": "operating_system", "value": "Windows over macOS", "confidence": 1.0}
 ]}
 """
 
@@ -81,8 +88,6 @@ def extract_facts(user_input):
         format=FactList.model_json_schema(),
         options={"num_predict": 300},
     )
-
-    print("RAW:", response)          # full object — remove once it works
 
     try:
         parsed = FactList.model_validate_json(response.message.content)
