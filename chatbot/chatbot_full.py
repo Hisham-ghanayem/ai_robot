@@ -6,6 +6,9 @@ from chatbot.retrieval import global_search, build_context,memories_retrival
 from chatbot.router import route_query
 from chatbot.retrieval import sort_results
 from datetime import datetime
+from chatbot.extractor import extract_facts
+import threading
+
 
 
 current_date = datetime.today().strftime('%Y-%m-%d')
@@ -274,6 +277,9 @@ def build_messages_for_route(prompt, route, memory_context=""):
 # ---------------------------
 # Main Chat Loop
 # ---------------------------
+def capture_facts_background(prompt):
+    for fact in extract_facts(prompt):
+        save_fact(fact.subject, fact.type, fact.key, fact.value, fact.confidence)
 
 def run_chatbot():
     while True:
@@ -312,6 +318,19 @@ def run_chatbot():
         # 2. Route decision
         route = route_query(prompt)
         print(f"[route: {route}]")
+
+        # 2. Route decision
+        route = route_query(prompt)
+        print(f"[route: {route}]")
+
+        # 2b. Auto-capture — only on statements, not questions
+        # 2b. Auto-capture in background
+        if route == "general_only":
+            threading.Thread(
+                target=capture_facts_background,
+                args=(prompt,),
+                daemon=True,
+            ).start()
 
         # 3. Retrieval only when needed
         memory_context = ""

@@ -87,7 +87,17 @@ def get_memory_by_subject_and_key(subject, key):
         )
         return cursor.fetchone()
 
-
+# ------------------------------------
+# READ (By subject, type and key — active only)
+# ------------------------------------
+def get_memory_by_subject_type_and_key(subject, type, key):
+    with sqlite3.connect(DB_PATH) as db:
+        cursor = db.cursor()
+        cursor.execute(
+            "SELECT * FROM memories WHERE subject = ? AND type = ? AND key = ? AND status = 'active'",
+            (subject, type, key)
+        )
+        return cursor.fetchone()
 # ------------------------------------
 # READ (By subject — full history)
 # ------------------------------------
@@ -144,27 +154,33 @@ def delete_memory(memory_id):
 # ------------------------------------
 # SAVE FACT (smart write — the main doorway)
 # ------------------------------------
+APPEND_ONLY_TYPES = ["activity"]
+
+
 def save_fact(subject, type, key, value, confidence=1.0):
+
     if type not in VALID_TYPES:
         print(f"[save_fact] Invalid type '{type}'. Must be one of: {VALID_TYPES}")
         return None
 
-    if type in REPLACE_TYPES:
-        existing = get_memory_by_subject_and_key(subject, key)
-        if existing:
-            set_memory_inactive(existing[0])
-            memory_id = create_memory(subject, type, key, value, confidence)
-            print(f"[save_fact] Updated: {subject} | {key} = {value}")
-        else:
-            memory_id = create_memory(subject, type, key, value, confidence)
-            print(f"[save_fact] Created: {subject} | {key} = {value}")
-    else:
-        # append-type: never inactivate, history piles up
+    # Append-only types never retire anything — history coexists
+    if type in APPEND_ONLY_TYPES:
         memory_id = create_memory(subject, type, key, value, confidence)
-        print(f"[save_fact] Appended: {subject} | {key} = {value}")
+        print(f"[save_fact] Appended: {subject} | {type} | {key} = {value}")
+        return memory_id
+
+    # Replace types: retire the old row, insert the new one
+    existing = get_memory_by_subject_type_and_key(subject, type, key)
+
+    if existing:
+        set_memory_inactive(existing[0])
+        memory_id = create_memory(subject, type, key, value, confidence)
+        print(f"[save_fact] Updated: {subject} | {type} | {key} = {value}")
+    else:
+        memory_id = create_memory(subject, type, key, value, confidence)
+        print(f"[save_fact] Created: {subject} | {type} | {key} = {value}")
 
     return memory_id
-
 # ------------------------------------
 # Example Usage
 # ------------------------------------
@@ -177,4 +193,8 @@ if __name__ == "__main__":
 
     save_fact("Hisham", "location", "home", "Syria", 1.0)
     save_fact("Hisham", "location", "home", "Zürich", 1.0)
-    print(get_all_memories())  # only Zürich active, Syria gone from active
+    print(get_all_memories())
+    save_fact("Hisham", "activity", "travel", "Amsterdam")
+    save_fact("Hisham", "activity", "travel", "Berlin")
+    print(get_all_memories())  # both should be active
+    # only Zürich active, Syria gone from active
