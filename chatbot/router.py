@@ -32,6 +32,9 @@ def route_query(user_input):
     ]
 
     memory_clues = [
+        "do you remember",
+        "from memory",
+        "check memory",
         "who is my",
         "what is my",
         "when is my",
@@ -52,6 +55,7 @@ def route_query(user_input):
         "based on what you know about me",
         "how do i go to my boxing gym",
         "my boxing gym",
+        "when was",
 
     ]
 

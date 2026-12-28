@@ -8,11 +8,12 @@ from chatbot.retrieval import sort_results
 from datetime import datetime
 from chatbot.extractor import extract_facts
 import threading
+from db.schema import VALID_TYPES
 
 
 
 current_date = datetime.today().strftime('%Y-%m-%d')
-model = "glm-4.7-flash:latest"
+model = "qwen2.5:3b"
 
 memory_system_prompt = f"""
 Your name is Amir. Today's date is {current_date}.My name is Hisham, I am your developer so You are an AI assistant developed by Hisham. Hisham is the user you are speaking with. Do not introduce yourself unless asked.
@@ -117,7 +118,6 @@ Avoid robotic phrasing
 
 history = []
 
-VALID_TYPES = ["identity", "location", "work", "preference", "relationship", "activity"]
 
 
 # ---------------------------
@@ -277,6 +277,19 @@ def build_messages_for_route(prompt, route, memory_context=""):
 # ---------------------------
 # Main Chat Loop
 # ---------------------------
+def is_question(text):
+    text = text.strip().lower()
+
+    # Explicit save intent is never a question
+    if any(word in text for word in ("remember", "save", "note that")):
+        return False
+
+    if text.endswith("?"):
+        return True
+    starters = ("who ", "what ", "when ", "where ", "why ", "how ",
+                "do you ", "did you ", "can you ", "tell me ")
+    return text.startswith(starters)
+
 def capture_facts_background(prompt):
     facts = extract_facts(prompt)
     print(f"[capture] {len(facts)} facts extracted")
@@ -316,6 +329,9 @@ def run_chatbot():
             )
             print_response("Relationship saved successfully.")
             continue
+        if not is_question(prompt):
+            threading.Thread(target=capture_facts_background,
+                             args=(prompt,), daemon=True).start()
 
         # 2. Route decision
         route = route_query(prompt)

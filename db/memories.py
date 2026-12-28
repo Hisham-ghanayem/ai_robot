@@ -2,9 +2,9 @@ import sqlite3
 import uuid
 from config import DB_PATH
 import threading
+from db.schema import VALID_TYPES
 
 _write_lock = threading.Lock()
-VALID_TYPES = ["identity", "location", "work", "preference", "relationship", "activity"]
 REPLACE_TYPES = {"identity", "location", "work", "preference"}
 
 

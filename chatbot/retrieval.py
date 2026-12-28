@@ -274,7 +274,8 @@ def build_context(top_3_results):
 
     context = "Known information from memory:\n"
     for item in top_3_results:
-        context += f"- {item['value']}\n"
+        date = str(item.get("created_at", ""))[:10]
+        context += f"- [{date}] {item['subject']} | {item['key']}: {item['value']}\n"
 
     return context
 
